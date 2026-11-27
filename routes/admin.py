@@ -1,3 +1,4 @@
+import base64
 import io
 from datetime import datetime
 from pathlib import Path
@@ -403,11 +404,16 @@ def payment_settings():
     form = PaymentSettingsForm(obj=settings)
 
     if request.method == "POST" and request.form.get("action") == "remove_qr":
-        if settings.qr_image_filename:
-            old_path = Path(current_app.static_folder) / settings.qr_image_filename
-            if old_path.exists():
-                old_path.unlink()
+        if settings.qr_image_filename or settings.qr_image_data:
+            if settings.qr_image_filename:
+                old_path = Path(current_app.static_folder) / settings.qr_image_filename
+                try:
+                    if old_path.exists():
+                        old_path.unlink()
+                except OSError:
+                    pass
             settings.qr_image_filename = None
+            settings.qr_image_data = None
             db.session.commit()
             flash("Uploaded QR removed. Auto-generated dynamic UPI QR will be used.", "info")
         return redirect(url_for("admin.payment_settings"))
@@ -420,20 +426,12 @@ def payment_settings():
         uploaded = form.qr_image.data
         if uploaded and getattr(uploaded, "filename", ""):
             safe_name = secure_filename(uploaded.filename)
-            ext = Path(safe_name).suffix.lower() or ".png"
-            upload_dir = Path(current_app.static_folder) / "img" / "uploads"
-            upload_dir.mkdir(parents=True, exist_ok=True)
-            target_filename = f"upi_qr_custom{ext}"
-            target_path = upload_dir / target_filename
-
-            # Remove previous custom QR if extension changed
-            if settings.qr_image_filename:
-                prev_path = Path(current_app.static_folder) / settings.qr_image_filename
-                if prev_path.exists() and prev_path != target_path:
-                    prev_path.unlink()
-
-            uploaded.save(target_path)
-            settings.qr_image_filename = f"img/uploads/{target_filename}"
+            ext = Path(safe_name).suffix.lower().lstrip(".") or "png"
+            mime_ext = "jpeg" if ext == "jpg" else ext
+            raw_bytes = uploaded.read()
+            b64_data = base64.b64encode(raw_bytes).decode("ascii")
+            settings.qr_image_data = f"data:image/{mime_ext};base64,{b64_data}"
+            settings.qr_image_filename = None
 
         db.session.commit()
         flash("UPI & GPay payment settings updated successfully.", "success")

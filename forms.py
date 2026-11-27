@@ -24,28 +24,9 @@ class StudentRegistrationForm(FlaskForm):
         "College / School Name",
         validators=[DataRequired(message="College / School name is required."), Length(min=2, max=150)],
     )
-    class_name = SelectField(
+    class_name = StringField(
         "Class",
-        choices=[
-            ("", "-- Select Class --"),
-            ("10th", "10th"),
-            ("11th", "11th"),
-            ("12th", "12th"),
-            ("FYBA", "FYBA"),
-            ("SYBA", "SYBA"),
-            ("TYBA", "TYBA"),
-            ("FYBCom", "FYBCom"),
-            ("SYBCom", "SYBCom"),
-            ("TYBCom", "TYBCom"),
-            ("FYBSc", "FYBSc"),
-            ("SYBSc", "SYBSc"),
-            ("TYBSc", "TYBSc"),
-            ("FYBCA", "FYBCA"),
-            ("SYBCA", "SYBCA"),
-            ("TYBCA", "TYBCA"),
-            ("Other", "Other"),
-        ],
-        validators=[DataRequired(message="Please select your class.")],
+        validators=[DataRequired(message="Class is required."), Length(min=1, max=50)],
     )
     roll_no = StringField(
         "Roll Number",

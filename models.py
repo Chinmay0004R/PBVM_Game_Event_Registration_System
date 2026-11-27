@@ -139,6 +139,7 @@ class PaymentSettings(db.Model):
     upi_payee_name = db.Column(db.String(120), nullable=False, default="PBVM TECHREX 2027")
     gpay_number = db.Column(db.String(20), nullable=True)
     qr_image_filename = db.Column(db.String(255), nullable=True)
+    qr_image_data = db.Column(db.Text, nullable=True)
     updated_at = db.Column(
         db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
     )

@@ -56,11 +56,12 @@
                 <div class="card shadow-sm">
                     <div class="card-header bg-white fw-bold">Current QR Preview</div>
                     <div class="card-body text-center">
-                        {% if settings.qr_image_filename %}
+                        {% if settings.qr_image_data or settings.qr_image_filename %}
+                            {% set qr_src = settings.qr_image_data or url_for('static', filename=settings.qr_image_filename) %}
                             <span class="badge bg-success mb-2">Custom Uploaded QR Active</span>
-                            <img src="{{ url_for('static', filename=settings.qr_image_filename) }}" alt="Uploaded UPI QR" class="img-fluid border rounded p-2 mb-3" style="max-height: 220px;">
+                            <img src="{{ qr_src }}" alt="Uploaded UPI QR" class="img-fluid border rounded p-2 mb-3" style="max-height: 220px;">
                             <div class="d-grid gap-2">
-                                <a href="{{ url_for('static', filename=settings.qr_image_filename) }}" download="TECHREX_UPI_QR.png" class="btn btn-outline-primary btn-sm">
+                                <a href="{{ qr_src }}" download="TECHREX_UPI_QR.png" class="btn btn-outline-primary btn-sm">
                                     <i class="bi bi-download me-1"></i>Download QR
                                 </a>
                                 <form method="POST" onsubmit="return confirm('Remove custom QR and use auto-generated UPI QR?');">

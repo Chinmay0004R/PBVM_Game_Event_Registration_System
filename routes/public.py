@@ -57,7 +57,7 @@ def register():
             if student:
                 student.full_name = form.full_name.data.strip()
                 student.college_name = form.college_name.data.strip()
-                student.class_name = form.class_name.data
+                student.class_name = form.class_name.data.strip()
                 student.roll_no = form.roll_no.data.strip()
                 student.email = form.email.data.strip().lower()
                 student.gender = form.gender.data
@@ -65,7 +65,7 @@ def register():
                 student = Student(
                     full_name=form.full_name.data.strip(),
                     college_name=form.college_name.data.strip(),
-                    class_name=form.class_name.data,
+                    class_name=form.class_name.data.strip(),
                     roll_no=form.roll_no.data.strip(),
                     mobile=mobile,
                     email=form.email.data.strip().lower(),
@@ -164,9 +164,10 @@ def payment(student_id):
     upi_payee = settings.upi_payee_name if settings else current_app.config["UPI_PAYEE_NAME"]
     gpay_number = settings.gpay_number if settings else None
     custom_qr_url = None
-    if settings and settings.qr_image_filename:
-        qr_file = url_for("static", filename=settings.qr_image_filename)
-        custom_qr_url = qr_file
+    if settings and settings.qr_image_data:
+        custom_qr_url = settings.qr_image_data
+    elif settings and settings.qr_image_filename:
+        custom_qr_url = url_for("static", filename=settings.qr_image_filename)
 
     qr_b64 = generate_upi_qr_base64(
         upi_id=upi_id,

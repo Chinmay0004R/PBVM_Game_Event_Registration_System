@@ -41,7 +41,7 @@
 
                         <div class="col-md-4">
                             {{ form.class_name.label(class="form-label fw-semibold") }}
-                            {{ form.class_name(class="form-select") }}
+                            {{ form.class_name(class="form-control", placeholder="e.g. 11th, FYBSc, TYBCA") }}
                             {% for err in form.class_name.errors %}
                                 <div class="text-danger small mt-1">{{ err }}</div>
                             {% endfor %}

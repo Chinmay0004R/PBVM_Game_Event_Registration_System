@@ -24,11 +24,15 @@ _load_dotenv()
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "pbvm-pandurtitha-sports-2027-secret-key")
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL",
-        f"sqlite:///{BASE_DIR / 'instance' / 'events.db'}",
-    )
+    _raw_db_url = os.environ.get("DATABASE_URL", "").strip()
+    if _raw_db_url.startswith("postgres://"):
+        _raw_db_url = _raw_db_url.replace("postgres://", "postgresql://", 1)
+    SQLALCHEMY_DATABASE_URI = _raw_db_url or f"sqlite:///{BASE_DIR / 'instance' / 'events.db'}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True,
+        "pool_recycle": 300,
+    }
 
     COLLEGE_NAME = "Padmashri Babasaheb Vengurlekar Mahavidyalaya, Pandurtitha"
     COLLEGE_SHORT = "PBVM Pandurtitha"

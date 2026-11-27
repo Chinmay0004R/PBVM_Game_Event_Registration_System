@@ -39,9 +39,13 @@ def ensure_default_upi_qr(app: Flask) -> None:
     """Create a static fallback UPI QR code in static/img/upi_qr.png if missing."""
     qr_path = BASE_DIR / "static" / "img" / "upi_qr.png"
     if not qr_path.exists():
-        uri = f"upi://pay?pa={app.config['UPI_ID']}&pn={app.config['UPI_PAYEE_NAME']}&cu=INR"
-        img = qrcode.make(uri)
-        img.save(qr_path)
+        try:
+            uri = f"upi://pay?pa={app.config['UPI_ID']}&pn={app.config['UPI_PAYEE_NAME']}&cu=INR"
+            img = qrcode.make(uri)
+            img.save(qr_path)
+        except OSError:
+            # Vercel serverless filesystem is read-only; dynamic QR works in-memory.
+            pass
 
 
 def seed_initial_data(app: Flask) -> None:
@@ -148,6 +152,12 @@ def create_app() -> Flask:
         if "college_name" not in student_cols:
             db.session.execute(
                 text("ALTER TABLE student ADD COLUMN college_name VARCHAR(150) NOT NULL DEFAULT ''")
+            )
+            db.session.commit()
+        ps_cols = {c["name"] for c in inspector.get_columns("payment_settings")}
+        if "qr_image_data" not in ps_cols:
+            db.session.execute(
+                text("ALTER TABLE payment_settings ADD COLUMN qr_image_data TEXT")
             )
             db.session.commit()
         seed_initial_data(app)
