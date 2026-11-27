@@ -5,6 +5,7 @@ import qrcode
 from flask import Flask
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
+from sqlalchemy import inspect, text
 
 from config import BASE_DIR, Config
 from models import Admin, Event, PaymentSettings, db
@@ -142,6 +143,13 @@ def create_app() -> Flask:
 
     with app.app_context():
         db.create_all()
+        inspector = inspect(db.engine)
+        student_cols = {c["name"] for c in inspector.get_columns("student")}
+        if "college_name" not in student_cols:
+            db.session.execute(
+                text("ALTER TABLE student ADD COLUMN college_name VARCHAR(150) NOT NULL DEFAULT ''")
+            )
+            db.session.commit()
         seed_initial_data(app)
         ensure_default_upi_qr(app)
 

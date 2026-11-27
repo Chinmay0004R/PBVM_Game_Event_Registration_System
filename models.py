@@ -80,6 +80,7 @@ class Student(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     full_name = db.Column(db.String(120), nullable=False)
+    college_name = db.Column(db.String(150), nullable=False, default="")
     class_name = db.Column(db.String(50), nullable=False)
     roll_no = db.Column(db.String(30), nullable=False)
     mobile = db.Column(db.String(15), nullable=False, index=True)

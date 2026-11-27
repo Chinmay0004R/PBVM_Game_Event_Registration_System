@@ -31,7 +31,15 @@
                             {% endfor %}
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-md-6">
+                            {{ form.college_name.label(class="form-label fw-semibold") }}
+                            {{ form.college_name(class="form-control", placeholder="Enter your college / school name") }}
+                            {% for err in form.college_name.errors %}
+                                <div class="text-danger small mt-1">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-4">
                             {{ form.class_name.label(class="form-label fw-semibold") }}
                             {{ form.class_name(class="form-select") }}
                             {% for err in form.class_name.errors %}
@@ -39,7 +47,7 @@
                             {% endfor %}
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             {{ form.roll_no.label(class="form-label fw-semibold") }}
                             {{ form.roll_no(class="form-control", placeholder="e.g. 24") }}
                             {% for err in form.roll_no.errors %}
@@ -48,6 +56,14 @@
                         </div>
 
                         <div class="col-md-4">
+                            {{ form.gender.label(class="form-label fw-semibold") }}
+                            {{ form.gender(class="form-select") }}
+                            {% for err in form.gender.errors %}
+                                <div class="text-danger small mt-1">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
                             {{ form.mobile.label(class="form-label fw-semibold") }}
                             {{ form.mobile(class="form-control", placeholder="10-digit mobile number", maxlength="10") }}
                             {% for err in form.mobile.errors %}
@@ -55,18 +71,10 @@
                             {% endfor %}
                         </div>
 
-                        <div class="col-md-5">
+                        <div class="col-md-6">
                             {{ form.email.label(class="form-label fw-semibold") }}
                             {{ form.email(class="form-control", placeholder="student@example.com") }}
                             {% for err in form.email.errors %}
-                                <div class="text-danger small mt-1">{{ err }}</div>
-                            {% endfor %}
-                        </div>
-
-                        <div class="col-md-3">
-                            {{ form.gender.label(class="form-label fw-semibold") }}
-                            {{ form.gender(class="form-select") }}
-                            {% for err in form.gender.errors %}
                                 <div class="text-danger small mt-1">{{ err }}</div>
                             {% endfor %}
                         </div>

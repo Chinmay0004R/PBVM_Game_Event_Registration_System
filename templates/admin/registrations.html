@@ -79,6 +79,7 @@
                             {{ r.student.full_name }}
                         </a>
                         <div class="small text-muted">{{ r.student.mobile }}</div>
+                        {% if r.student.college_name %}<div class="small text-muted">{{ r.student.college_name }}</div>{% endif %}
                     </td>
                     <td class="small">{{ r.student.class_name }}<br>Roll: {{ r.student.roll_no }}</td>
                     <td>{{ r.event.name }}</td>

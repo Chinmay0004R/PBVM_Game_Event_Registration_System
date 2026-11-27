@@ -12,6 +12,7 @@
             <div class="card-body p-4">
                 <div class="alert alert-info mb-4">
                     <strong>Student:</strong> {{ student.full_name }} ({{ student.class_name }}, Roll No: {{ student.roll_no }})<br>
+                    {% if student.college_name %}<strong>College / School:</strong> {{ student.college_name }}<br>{% endif %}
                     <strong>Mobile:</strong> {{ student.mobile }}
                 </div>
 

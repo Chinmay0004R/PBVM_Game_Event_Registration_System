@@ -20,10 +20,17 @@ class StudentRegistrationForm(FlaskForm):
         "Full Name",
         validators=[DataRequired(message="Full name is required."), Length(min=2, max=120)],
     )
+    college_name = StringField(
+        "College / School Name",
+        validators=[DataRequired(message="College / School name is required."), Length(min=2, max=150)],
+    )
     class_name = SelectField(
         "Class",
         choices=[
             ("", "-- Select Class --"),
+            ("10th", "10th"),
+            ("11th", "11th"),
+            ("12th", "12th"),
             ("FYBA", "FYBA"),
             ("SYBA", "SYBA"),
             ("TYBA", "TYBA"),

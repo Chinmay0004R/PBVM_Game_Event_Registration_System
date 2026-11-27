@@ -329,6 +329,7 @@ def export_excel(event_id):
     headers = [
         "Reg ID",
         "Student Name",
+        "College / School",
         "Class",
         "Roll No",
         "Gender",
@@ -355,6 +356,7 @@ def export_excel(event_id):
             [
                 r.registration_code,
                 r.student.full_name,
+                r.student.college_name or "-",
                 r.student.class_name,
                 r.student.roll_no,
                 r.student.gender,

@@ -56,6 +56,7 @@ def register():
             student = Student.query.filter_by(mobile=mobile).first()
             if student:
                 student.full_name = form.full_name.data.strip()
+                student.college_name = form.college_name.data.strip()
                 student.class_name = form.class_name.data
                 student.roll_no = form.roll_no.data.strip()
                 student.email = form.email.data.strip().lower()
@@ -63,6 +64,7 @@ def register():
             else:
                 student = Student(
                     full_name=form.full_name.data.strip(),
+                    college_name=form.college_name.data.strip(),
                     class_name=form.class_name.data,
                     roll_no=form.roll_no.data.strip(),
                     mobile=mobile,
