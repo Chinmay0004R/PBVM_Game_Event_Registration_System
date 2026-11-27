@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ action }} Event | {{ college_short }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h4 class="h5 fw-bold mb-0">{{ action }} Event</h4>
+                <a href="{{ url_for('admin.events') }}" class="btn btn-outline-secondary btn-sm">Back to Events</a>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    <div class="row g-3">
+                        <div class="col-12">
+                            {{ form.name.label(class="form-label fw-semibold") }}
+                            {{ form.name(class="form-control", placeholder="e.g. Kabaddi, Chess, 100m Sprint") }}
+                            {% for err in form.name.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-12">
+                            {{ form.description.label(class="form-label fw-semibold") }}
+                            {{ form.description(class="form-control", rows="3", placeholder="Rules, team size, reporting instructions...") }}
+                        </div>
+
+                        <div class="col-md-4">
+                            {{ form.event_date.label(class="form-label fw-semibold") }}
+                            {{ form.event_date(class="form-control", type="date") }}
+                            {% for err in form.event_date.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-md-4">
+                            {{ form.event_time.label(class="form-label fw-semibold") }}
+                            {{ form.event_time(class="form-control", type="time") }}
+                            {% for err in form.event_time.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-md-4">
+                            {{ form.venue.label(class="form-label fw-semibold") }}
+                            {{ form.venue(class="form-control", placeholder="e.g. Main Ground") }}
+                            {% for err in form.venue.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.coordinator_name.label(class="form-label fw-semibold") }}
+                            {{ form.coordinator_name(class="form-control") }}
+                            {% for err in form.coordinator_name.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.coordinator_phone.label(class="form-label fw-semibold") }}
+                            {{ form.coordinator_phone(class="form-control", maxlength="10") }}
+                            {% for err in form.coordinator_phone.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-md-4 d-flex align-items-center pt-3">
+                            <div class="form-check form-switch">
+                                {{ form.is_paid(class="form-check-input") }}
+                                {{ form.is_paid.label(class="form-check-label fw-semibold") }}
+                            </div>
+                        </div>
+
+                        <div class="col-md-4" id="fee-field-wrapper">
+                            {{ form.fee.label(class="form-label fw-semibold") }}
+                            {{ form.fee(class="form-control") }}
+                            {% for err in form.fee.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-md-4">
+                            {{ form.max_participants.label(class="form-label fw-semibold") }}
+                            {{ form.max_participants(class="form-control", placeholder="Optional limit") }}
+                            {% for err in form.max_participants.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                {{ form.registration_open(class="form-check-input") }}
+                                {{ form.registration_open.label(class="form-check-label fw-semibold") }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4 fw-bold">
+                            <i class="bi bi-save me-1"></i>Save Event
+                        </button>
+                        <a href="{{ url_for('admin.events') }}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

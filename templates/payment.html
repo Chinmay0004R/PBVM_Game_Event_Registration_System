@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Payment | {{ college_short }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0 fs-5"><i class="bi bi-qr-code-scan me-2"></i>Event Fee Payment</h4>
+                <span class="badge bg-warning text-dark fs-6">Total: ₹{{ "%.2f"|format(total_amount) }}</span>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-info mb-4">
+                    <strong>Student:</strong> {{ student.full_name }} ({{ student.class_name }}, Roll No: {{ student.roll_no }})<br>
+                    <strong>Mobile:</strong> {{ student.mobile }}
+                </div>
+
+                <h6 class="fw-bold mb-2">Pending Paid Events:</h6>
+                <div class="table-responsive mb-4">
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Reg ID</th>
+                                <th>Event Name</th>
+                                <th class="text-end">Fee</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in pending_regs %}
+                            <tr>
+                                <td><span class="badge bg-secondary">{{ r.registration_code }}</span></td>
+                                <td>{{ r.event.name }}</td>
+                                <td class="text-end fw-semibold">₹{{ "%.2f"|format(r.amount_due) }}</td>
+                            </tr>
+                            {% endfor %}
+                            <tr class="table-warning fw-bold">
+                                <td colspan="2" class="text-end">Total Amount Due:</td>
+                                <td class="text-end">₹{{ "%.2f"|format(total_amount) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row g-4 align-items-center">
+                    <div class="col-md-5 text-center">
+                        <div class="p-3 border rounded bg-light">
+                            {% if custom_qr_url %}
+                                <img src="{{ custom_qr_url }}" alt="UPI QR Code" class="img-fluid mb-2 rounded" style="max-width: 210px;">
+                            {% else %}
+                                <img src="data:image/png;base64,{{ qr_b64 }}" alt="UPI QR Code" class="img-fluid mb-2" style="max-width: 210px;">
+                            {% endif %}
+                            <div class="small fw-bold">{{ upi_payee }}</div>
+                            <div class="small text-muted mb-2">{{ upi_id }}</div>
+                            {% if gpay_number %}
+                            <div class="small fw-semibold text-primary mb-2">
+                                <i class="bi bi-phone me-1"></i>GPay / PhonePe: {{ gpay_number }}
+                            </div>
+                            {% endif %}
+                            <div class="d-flex flex-wrap justify-content-center gap-2">
+                                <button type="button" id="copy-upi-btn" class="btn btn-outline-primary btn-sm" onclick="copyText('{{ upi_id }}', 'copy-upi-btn')">
+                                    <i class="bi bi-clipboard"></i> Copy UPI ID
+                                </button>
+                                {% if gpay_number %}
+                                <button type="button" id="copy-gpay-btn" class="btn btn-outline-success btn-sm" onclick="copyText('{{ gpay_number }}', 'copy-gpay-btn')">
+                                    <i class="bi bi-phone"></i> Copy GPay No.
+                                </button>
+                                {% endif %}
+                                <a href="{% if custom_qr_url %}{{ custom_qr_url }}{% else %}data:image/png;base64,{{ qr_b64 }}{% endif %}" download="TECHREX_UPI_QR.png" class="btn btn-outline-dark btn-sm">
+                                    <i class="bi bi-download"></i> Download QR
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-7">
+                        <form method="POST" action="{{ url_for('public.payment', student_id=student.id) }}">
+                            {{ form.hidden_tag() }}
+                            <div class="mb-3">
+                                {{ form.payment_mode.label(class="form-label fw-semibold") }}
+                                {{ form.payment_mode(class="form-select") }}
+                            </div>
+                            <div class="mb-3">
+                                {{ form.transaction_id.label(class="form-label fw-semibold") }}
+                                {{ form.transaction_id(class="form-control", placeholder="e.g. 432198765432 / UTR Number") }}
+                                <div class="form-text">
+                                    Scan the QR code using GPay / PhonePe / Paytm, pay <strong>₹{{ "%.0f"|format(total_amount) }}</strong>, and enter the 12-digit UTR / Transaction ID here.
+                                </div>
+                                {% for err in form.transaction_id.errors %}
+                                    <div class="text-danger small mt-1">{{ err }}</div>
+                                {% endfor %}
+                            </div>
+                            <button type="submit" class="btn btn-success w-100 btn-lg fw-bold">
+                                <i class="bi bi-check-circle me-1"></i>Submit Payment Details
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

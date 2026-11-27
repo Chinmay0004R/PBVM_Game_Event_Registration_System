@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Open Events | {{ college_short }}{% endblock %}
+
+{% block content %}
+<div class="hero-banner p-4 p-md-5 mb-4">
+    <div class="row align-items-center g-3">
+        <div class="col-auto">
+            <img src="{{ url_for('static', filename='img/college_logo.png') }}" alt="College Logo" class="college-logo-hero">
+        </div>
+        <div class="col">
+            <span class="badge bg-warning text-dark mb-2">{{ event_season }}</span>
+            <h1 class="h3 fw-bold mb-1">{{ college_name }}</h1>
+            <p class="mb-0 text-light opacity-75">
+                Welcome to <strong>TECHREX 2027</strong> — Online IT Tech Event Registration Portal. Select your events, pay entry fee via UPI (if applicable), and get instant registration confirmation.
+            </p>
+        </div>
+        <div class="col-12 col-md-auto d-flex gap-2">
+            <a href="{{ url_for('public.register') }}" class="btn btn-warning fw-bold px-4">
+                <i class="bi bi-pencil-square me-1"></i>Register Now
+            </a>
+            <a href="{{ url_for('public.check_status') }}" class="btn btn-outline-light">
+                <i class="bi bi-search me-1"></i>Check Status
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 fw-bold mb-0"><i class="bi bi-cpu text-primary me-2"></i>Open TECHREX 2027 Events</h2>
+    <span class="badge bg-primary rounded-pill">{{ events|length }} Event(s) Open</span>
+</div>
+
+{% if events %}
+<div class="row g-4">
+    {% for event in events %}
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="card event-card h-100">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="card-title fw-bold text-dark mb-0">{{ event.name }}</h5>
+                    {% if event.is_paid and event.fee > 0 %}
+                        <span class="badge bg-warning text-dark fs-6">₹{{ "%.0f"|format(event.fee) }}</span>
+                    {% else %}
+                        <span class="badge bg-success fs-6">FREE</span>
+                    {% endif %}
+                </div>
+
+                {% if event.description %}
+                <p class="card-text text-muted small mb-3">{{ event.description }}</p>
+                {% endif %}
+
+                <ul class="list-unstyled small mb-3 mt-auto">
+                    <li class="mb-1">
+                        <i class="bi bi-calendar-event text-primary me-2"></i>
+                        <strong>Date:</strong> {{ event.event_date.strftime('%d %b %Y') }} at {{ event.event_time.strftime('%I:%M %p') }}
+                    </li>
+                    <li class="mb-1">
+                        <i class="bi bi-geo-alt text-danger me-2"></i>
+                        <strong>Venue:</strong> {{ event.venue }}
+                    </li>
+                    <li class="mb-1">
+                        <i class="bi bi-person-badge text-success me-2"></i>
+                        <strong>Coordinator:</strong> {{ event.coordinator_name }} ({{ event.coordinator_phone }})
+                    </li>
+                    <li>
+                        <i class="bi bi-people text-info me-2"></i>
+                        <strong>Seats:</strong>
+                        {% if event.max_participants %}
+                            {% if event.is_full %}
+                                <span class="text-danger fw-bold">Full ({{ event.active_registrations_count }}/{{ event.max_participants }})</span>
+                            {% else %}
+                                {{ event.spots_left }} left of {{ event.max_participants }}
+                            {% endif %}
+                        {% else %}
+                            Unlimited ({{ event.active_registrations_count }} registered)
+                        {% endif %}
+                    </li>
+                </ul>
+
+                {% if event.is_full %}
+                    <button class="btn btn-secondary w-100" disabled>Registration Full</button>
+                {% else %}
+                    <a href="{{ url_for('public.register', event_id=event.id) }}" class="btn btn-primary w-100 fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i>Register for {{ event.name }}
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info text-center py-5">
+    <i class="bi bi-info-circle fs-2 d-block mb-2"></i>
+    No events are currently open for registration. Please check back later.
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Manage Events | {{ college_short }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-0"><i class="bi bi-calendar-event text-primary me-2"></i>Manage Events</h2>
+        <small class="text-muted">Add, edit, open/close, or export participant lists.</small>
+    </div>
+    <a href="{{ url_for('admin.add_event') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i>Add New Event
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Event Name</th>
+                    <th>Date &amp; Time</th>
+                    <th>Venue</th>
+                    <th>Fee</th>
+                    <th>Coordinator</th>
+                    <th>Registered</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ev in events %}
+                <tr>
+                    <td class="fw-bold">{{ ev.name }}</td>
+                    <td class="small">{{ ev.event_date.strftime('%d %b %Y') }}<br>{{ ev.event_time.strftime('%I:%M %p') }}</td>
+                    <td class="small">{{ ev.venue }}</td>
+                    <td>
+                        {% if ev.is_paid and ev.fee > 0 %}
+                            <span class="badge bg-warning text-dark">₹{{ "%.0f"|format(ev.fee) }}</span>
+                        {% else %}
+                            <span class="badge bg-success">FREE</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">{{ ev.coordinator_name }}<br><span class="text-muted">{{ ev.coordinator_phone }}</span></td>
+                    <td>
+                        {{ ev.active_registrations_count }}{% if ev.max_participants %} / {{ ev.max_participants }}{% endif %}
+                    </td>
+                    <td>
+                        {% if ev.registration_open %}
+                            <span class="badge bg-success">Open</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Closed</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('admin.event_participants', event_id=ev.id) }}" class="btn btn-outline-info btn-sm" title="Participants">
+                            <i class="bi bi-people"></i>
+                        </a>
+                        <a href="{{ url_for('admin.export_excel', event_id=ev.id) }}" class="btn btn-outline-success btn-sm" title="Export Excel">
+                            <i class="bi bi-file-earmark-excel"></i>
+                        </a>
+                        <a href="{{ url_for('admin.edit_event', event_id=ev.id) }}" class="btn btn-outline-primary btn-sm" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <form method="POST" action="{{ url_for('admin.delete_event', event_id=ev.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="mode" value="toggle">
+                            <button type="submit" class="btn btn-outline-warning btn-sm" title="{{ 'Close' if ev.registration_open else 'Open' }} Registration">
+                                <i class="bi {{ 'bi-pause-circle' if ev.registration_open else 'bi-play-circle' }}"></i>
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ url_for('admin.delete_event', event_id=ev.id) }}" class="d-inline" onsubmit="return confirm('Delete {{ ev.name }} and all its registrations?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="mode" value="delete">
+                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No events found. Click "Add New Event" to create one.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

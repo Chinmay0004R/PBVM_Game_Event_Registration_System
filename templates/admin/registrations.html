@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}All Registrations | {{ college_short }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h2 class="h4 fw-bold mb-0"><i class="bi bi-list-check text-primary me-2"></i>All Registrations</h2>
+        <small class="text-muted">Filter by event, class, payment status, or verify UPI transactions.</small>
+    </div>
+    <a href="{{ url_for('admin.export_excel', event_id=selected_event_id or 0) }}" class="btn btn-success btn-sm">
+        <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+    </a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('admin.registrations') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Event</label>
+                <select name="event_id" class="form-select form-select-sm">
+                    <option value="">All Events</option>
+                    {% for ev in events %}
+                        <option value="{{ ev.id }}" {% if selected_event_id == ev.id %}selected{% endif %}>{{ ev.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Class</label>
+                <select name="class_name" class="form-select form-select-sm">
+                    <option value="">All Classes</option>
+                    {% for c in classes %}
+                        <option value="{{ c }}" {% if selected_class == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Payment Status</label>
+                <select name="payment_status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="PENDING" {% if selected_status == 'PENDING' %}selected{% endif %}>PENDING</option>
+                    <option value="PAID" {% if selected_status == 'PAID' %}selected{% endif %}>PAID</option>
+                    <option value="NOT_REQUIRED" {% if selected_status == 'NOT_REQUIRED' %}selected{% endif %}>FREE (NOT_REQUIRED)</option>
+                    <option value="REJECTED" {% if selected_status == 'REJECTED' %}selected{% endif %}>REJECTED</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Search (Name / Mobile / Txn ID)</label>
+                <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" placeholder="Search...">
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+                <a href="{{ url_for('admin.registrations') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Reg ID</th>
+                    <th>Student</th>
+                    <th>Class / Roll</th>
+                    <th>Event</th>
+                    <th>Fee</th>
+                    <th>Status</th>
+                    <th>Mode / Txn ID</th>
+                    <th class="text-end">Verify Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in registrations %}
+                <tr>
+                    <td class="fw-bold small">{{ r.registration_code }}</td>
+                    <td>
+                        <a href="{{ url_for('admin.student_detail', student_id=r.student.id) }}" class="fw-semibold text-decoration-none">
+                            {{ r.student.full_name }}
+                        </a>
+                        <div class="small text-muted">{{ r.student.mobile }}</div>
+                    </td>
+                    <td class="small">{{ r.student.class_name }}<br>Roll: {{ r.student.roll_no }}</td>
+                    <td>{{ r.event.name }}</td>
+                    <td>{% if r.amount_due > 0 %}₹{{ "%.0f"|format(r.amount_due) }}{% else %}Free{% endif %}</td>
+                    <td>
+                        {% if r.payment_status == 'PAID' %}
+                            <span class="badge bg-success">PAID</span>
+                        {% elif r.payment_status == 'NOT_REQUIRED' %}
+                            <span class="badge bg-info text-dark">FREE</span>
+                        {% elif r.payment_status == 'PENDING' %}
+                            <span class="badge bg-warning text-dark">PENDING</span>
+                        {% else %}
+                            <span class="badge bg-danger">REJECTED</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        {{ r.payment_mode or '-' }}<br>
+                        <span class="text-muted">{{ r.transaction_id or '-' }}</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        {% if r.amount_due > 0 %}
+                            {% if r.payment_status != 'PAID' %}
+                            <form method="POST" action="{{ url_for('admin.verify_payment', reg_id=r.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="status" value="PAID">
+                                <button type="submit" class="btn btn-success btn-sm" title="Mark Paid">
+                                    <i class="bi bi-check-lg"></i> Paid
+                                </button>
+                            </form>
+                            {% endif %}
+                            {% if r.payment_status != 'REJECTED' %}
+                            <form method="POST" action="{{ url_for('admin.verify_payment', reg_id=r.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="status" value="REJECTED">
+                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Reject">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        {% else %}
+                            <span class="text-muted small">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No registrations match your filters.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

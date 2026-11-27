@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Student Registration | {{ college_short }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-10">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div>
+                <h2 class="h4 fw-bold mb-0"><i class="bi bi-pencil-square text-primary me-2"></i>Event Registration Form</h2>
+                <small class="text-muted">Fill in your details and select one or more events to participate.</small>
+            </div>
+            <a href="{{ url_for('public.index') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Back to Events
+            </a>
+        </div>
+
+        <form method="POST" action="{{ url_for('public.register') }}">
+            {{ form.hidden_tag() }}
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white fw-bold">
+                    <i class="bi bi-person-lines-fill text-primary me-2"></i>1. Student Details
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            {{ form.full_name.label(class="form-label fw-semibold") }}
+                            {{ form.full_name(class="form-control", placeholder="Enter your full name") }}
+                            {% for err in form.full_name.errors %}
+                                <div class="text-danger small mt-1">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-3">
+                            {{ form.class_name.label(class="form-label fw-semibold") }}
+                            {{ form.class_name(class="form-select") }}
+                            {% for err in form.class_name.errors %}
+                                <div class="text-danger small mt-1">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-3">
+                            {{ form.roll_no.label(class="form-label fw-semibold") }}
+                            {{ form.roll_no(class="form-control", placeholder="e.g. 24") }}
+                            {% for err in form.roll_no.errors %}
+                                <div class="text-danger small mt-1">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-4">
+                            {{ form.mobile.label(class="form-label fw-semibold") }}
+                            {{ form.mobile(class="form-control", placeholder="10-digit mobile number", maxlength="10") }}
+                            {% for err in form.mobile.errors %}
+                                <div class="text-danger small mt-1">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-5">
+                            {{ form.email.label(class="form-label fw-semibold") }}
+                            {{ form.email(class="form-control", placeholder="student@example.com") }}
+                            {% for err in form.email.errors %}
+                                <div class="text-danger small mt-1">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-3">
+                            {{ form.gender.label(class="form-label fw-semibold") }}
+                            {{ form.gender(class="form-select") }}
+                            {% for err in form.gender.errors %}
+                                <div class="text-danger small mt-1">{{ err }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-trophy text-warning me-2"></i>2. Select Events</span>
+                    <small class="text-muted fw-normal">Tick one or more events</small>
+                </div>
+                <div class="card-body">
+                    {% if events %}
+                    <div class="row g-3">
+                        {% for event in events %}
+                        {% set disabled = event.is_full %}
+                        <div class="col-12 col-md-6">
+                            <label class="d-block p-3 event-select-card h-100 {% if disabled %}disabled-card{% endif %}">
+                                <div class="d-flex align-items-start gap-2">
+                                    <input
+                                        type="checkbox"
+                                        name="event_ids"
+                                        value="{{ event.id }}"
+                                        class="form-check-input mt-1 event-checkbox"
+                                        data-fee="{{ event.fee if event.is_paid else 0 }}"
+                                        {% if event.id in selected_ids and not disabled %}checked{% endif %}
+                                        {% if disabled %}disabled{% endif %}
+                                    >
+                                    <div class="w-100">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="fw-bold">{{ event.name }}</span>
+                                            {% if event.is_paid and event.fee > 0 %}
+                                                <span class="badge bg-warning text-dark">₹{{ "%.0f"|format(event.fee) }}</span>
+                                            {% else %}
+                                                <span class="badge bg-success">FREE</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="small text-muted mt-1">
+                                            <i class="bi bi-calendar3 me-1"></i>{{ event.event_date.strftime('%d %b %Y') }} | {{ event.event_time.strftime('%I:%M %p') }}
+                                            <br>
+                                            <i class="bi bi-geo-alt me-1"></i>{{ event.venue }}
+                                        </div>
+                                        {% if disabled %}
+                                            <span class="badge bg-danger mt-1">Seats Full</span>
+                                        {% elif event.max_participants %}
+                                            <small class="text-success d-block mt-1">{{ event.spots_left }} seats left</small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted mb-0">No events are open for registration.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="fee-summary-bar p-3 d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3">
+                <div>
+                    <div class="small text-light opacity-75">
+                        Selected Events: <strong id="selected-count-display">0</strong>
+                    </div>
+                    <div class="fs-5 fw-bold">
+                        Total Fee Payable: <span class="text-warning" id="total-fee-display">₹0</span>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-warning btn-lg fw-bold px-4 w-100 w-sm-auto" {% if not events %}disabled{% endif %}>
+                    Proceed &amp; Register <i class="bi bi-arrow-right ms-1"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

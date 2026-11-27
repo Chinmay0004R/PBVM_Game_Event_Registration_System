@@ -1,0 +1,154 @@
+import io
+import base64
+from datetime import date, time
+import qrcode
+from flask import Flask
+from flask_login import LoginManager
+from flask_wtf.csrf import CSRFProtect
+
+from config import BASE_DIR, Config
+from models import Admin, Event, PaymentSettings, db
+
+login_manager = LoginManager()
+login_manager.login_view = "admin.login"
+login_manager.login_message = "Please log in to access the admin panel."
+login_manager.login_message_category = "warning"
+
+csrf = CSRFProtect()
+
+
+@login_manager.user_loader
+def load_user(admin_id):
+    return db.session.get(Admin, int(admin_id))
+
+
+def generate_upi_qr_base64(upi_id: str, payee_name: str, amount: float, note: str = "TECHREX 2027") -> str:
+    """Generate a base64-encoded PNG QR code for a UPI payment URI."""
+    uri = f"upi://pay?pa={upi_id}&pn={payee_name}&am={amount:.2f}&cu=INR&tn={note}"
+    qr = qrcode.QRCode(version=1, box_size=8, border=2)
+    qr.add_data(uri)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="black", back_color="white")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def ensure_default_upi_qr(app: Flask) -> None:
+    """Create a static fallback UPI QR code in static/img/upi_qr.png if missing."""
+    qr_path = BASE_DIR / "static" / "img" / "upi_qr.png"
+    if not qr_path.exists():
+        uri = f"upi://pay?pa={app.config['UPI_ID']}&pn={app.config['UPI_PAYEE_NAME']}&cu=INR"
+        img = qrcode.make(uri)
+        img.save(qr_path)
+
+
+def seed_initial_data(app: Flask) -> None:
+    """Create default admin and sample events if the database is empty."""
+    if not Admin.query.first():
+        admin = Admin(username=app.config["DEFAULT_ADMIN_USERNAME"])
+        admin.set_password(app.config["DEFAULT_ADMIN_PASSWORD"])
+        db.session.add(admin)
+
+    if not PaymentSettings.query.first():
+        db.session.add(
+            PaymentSettings(
+                upi_id=app.config["UPI_ID"],
+                upi_payee_name=app.config["UPI_PAYEE_NAME"],
+            )
+        )
+
+    if not Event.query.first():
+        sample_events = [
+            Event(
+                name="Code Debugging & Blind Coding",
+                description="Individual programming challenge in C / Python. Fix bugs and solve logic problems within 45 minutes.",
+                event_date=date(2027, 2, 10),
+                event_time=time(9, 30),
+                venue="IT Computer Lab 1",
+                is_paid=True,
+                fee=100,
+                coordinator_name="Prof. S. R. Sawant",
+                coordinator_phone="9876543210",
+                max_participants=60,
+                registration_open=True,
+            ),
+            Event(
+                name="Web Design & UI Challenge",
+                description="Design a responsive website in 90 minutes using HTML, CSS, and Bootstrap. Bring your college ID card.",
+                event_date=date(2027, 2, 10),
+                event_time=time(11, 30),
+                venue="IT Computer Lab 2",
+                is_paid=True,
+                fee=80,
+                coordinator_name="Prof. M. V. Kulkarni",
+                coordinator_phone="9823456789",
+                max_participants=40,
+                registration_open=True,
+            ),
+            Event(
+                name="IT Tech Quiz",
+                description="Rapid-fire quiz covering AI, Cloud, Cybersecurity, Networking, and Programming fundamentals.",
+                event_date=date(2027, 2, 11),
+                event_time=time(10, 0),
+                venue="Seminar Hall, First Floor",
+                is_paid=False,
+                fee=0,
+                coordinator_name="Prof. P. D. Desai",
+                coordinator_phone="9765432109",
+                max_participants=80,
+                registration_open=True,
+            ),
+            Event(
+                name="Tech Poster Presentation",
+                description="Present innovative ideas on Emerging Technologies (AI, IoT, Green Tech). Max 2 participants per poster.",
+                event_date=date(2027, 2, 11),
+                event_time=time(13, 30),
+                venue="Main Auditorium",
+                is_paid=False,
+                fee=0,
+                coordinator_name="Prof. A. K. Naik",
+                coordinator_phone="9922334455",
+                max_participants=40,
+                registration_open=True,
+            ),
+        ]
+        db.session.add_all(sample_events)
+
+    db.session.commit()
+
+
+def create_app() -> Flask:
+    app = Flask(__name__, instance_relative_config=True)
+    app.config.from_object(Config)
+
+    db.init_app(app)
+    login_manager.init_app(app)
+    csrf.init_app(app)
+
+    from routes.public import public_bp
+    from routes.admin import admin_bp
+
+    app.register_blueprint(public_bp)
+    app.register_blueprint(admin_bp)
+
+    @app.context_processor
+    def inject_college_info():
+        return {
+            "college_name": app.config["COLLEGE_NAME"],
+            "college_short": app.config["COLLEGE_SHORT"],
+            "event_season": app.config["EVENT_SEASON"],
+        }
+
+    with app.app_context():
+        db.create_all()
+        seed_initial_data(app)
+        ensure_default_upi_qr(app)
+
+    return app
+
+
+app = create_app()
+
+if __name__ == "__main__":
+    app.run(debug=True)

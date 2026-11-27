@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Registration Receipt | {{ college_short }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <div class="receipt-box p-4 p-md-5">
+            <div class="d-flex align-items-center justify-content-between border-bottom pb-3 mb-4">
+                <div class="d-flex align-items-center gap-3">
+                    <img src="{{ url_for('static', filename='img/college_logo.png') }}" alt="PBVM Logo" style="height: 60px;">
+                    <div>
+                        <h4 class="fw-bold mb-0">{{ college_name }}</h4>
+                        <small class="text-muted">{{ event_season }} — Registration Receipt</small>
+                    </div>
+                </div>
+                <span class="badge bg-success fs-6 px-3 py-2">
+                    <i class="bi bi-check2-all me-1"></i>Submitted
+                </span>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-sm-6">
+                    <p class="mb-1"><strong>Student Name:</strong> {{ student.full_name }}</p>
+                    <p class="mb-1"><strong>Class &amp; Roll No:</strong> {{ student.class_name }} — Roll {{ student.roll_no }}</p>
+                    <p class="mb-0"><strong>Gender:</strong> {{ student.gender }}</p>
+                </div>
+                <div class="col-sm-6 text-sm-end mt-2 mt-sm-0">
+                    <p class="mb-1"><strong>Mobile:</strong> {{ student.mobile }}</p>
+                    <p class="mb-1"><strong>Email:</strong> {{ student.email }}</p>
+                    <p class="mb-0"><strong>Primary Reg ID:</strong> <span class="badge bg-primary">{{ primary_reg.registration_code }}</span></p>
+                </div>
+            </div>
+
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Reg ID</th>
+                            <th>Event</th>
+                            <th>Date &amp; Venue</th>
+                            <th>Fee</th>
+                            <th>Status</th>
+                            <th>Txn ID</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in registrations %}
+                        <tr>
+                            <td class="fw-bold">{{ r.registration_code }}</td>
+                            <td>{{ r.event.name }}</td>
+                            <td class="small">
+                                {{ r.event.event_date.strftime('%d %b %Y') }}<br>
+                                <span class="text-muted">{{ r.event.venue }}</span>
+                            </td>
+                            <td>
+                                {% if r.amount_due > 0 %}
+                                    ₹{{ "%.0f"|format(r.amount_due) }}
+                                {% else %}
+                                    Free
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if r.payment_status == 'PAID' %}
+                                    <span class="badge bg-success">PAID</span>
+                                {% elif r.payment_status == 'NOT_REQUIRED' %}
+                                    <span class="badge bg-info text-dark">FREE / CONFIRMED</span>
+                                {% elif r.payment_status == 'PENDING' %}
+                                    <span class="badge bg-warning text-dark">PENDING VERIFICATION</span>
+                                {% else %}
+                                    <span class="badge bg-danger">REJECTED</span>
+                                {% endif %}
+                            </td>
+                            <td class="small">{{ r.transaction_id or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="alert alert-light border small mb-4">
+                <i class="bi bi-info-circle me-1"></i>
+                Please carry your College ID Card and this Registration ID on the day of the event. If your payment is marked <strong>PENDING VERIFICATION</strong>, it will be updated to <strong>PAID</strong> once verified by the TECHREX 2027 IT Committee.
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 justify-content-between no-print">
+                <button onclick="window.print()" class="btn btn-primary">
+                    <i class="bi bi-printer me-1"></i>Print Receipt
+                </button>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('public.check_status', mobile=student.mobile) }}" class="btn btn-outline-secondary">
+                        View All My Registrations
+                    </a>
+                    <a href="{{ url_for('public.index') }}" class="btn btn-outline-primary">
+                        Back to Events
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

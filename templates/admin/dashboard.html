@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | {{ college_short }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-0"><i class="bi bi-speedometer2 text-primary me-2"></i>Admin Dashboard</h2>
+        <small class="text-muted">Overview of students, events, and fee collection</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin.add_event') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-circle me-1"></i>Add Event
+        </a>
+        <a href="{{ url_for('admin.payment_settings') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-qr-code me-1"></i>UPI / GPay Settings
+        </a>
+        <a href="{{ url_for('admin.registrations', payment_status='PENDING') }}" class="btn btn-warning btn-sm fw-semibold">
+            <i class="bi bi-hourglass-split me-1"></i>Pending Payments ({{ pending_verification_count }})
+        </a>
+        <a href="{{ url_for('admin.export_excel', event_id=0) }}" class="btn btn-success btn-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i>Export All Excel
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="small opacity-75">Total Students</div>
+                <div class="fs-2 fw-bold">{{ total_students }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card bg-info text-dark h-100">
+            <div class="card-body">
+                <div class="small opacity-75">Total Registrations</div>
+                <div class="fs-2 fw-bold">{{ total_registrations }}</div>
+                <small>{{ total_events }} Events</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="small opacity-75">Total Paid Collected</div>
+                <div class="fs-2 fw-bold">₹{{ "%.0f"|format(total_paid_amount) }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card bg-warning text-dark h-100">
+            <div class="card-body">
+                <div class="small opacity-75">Pending Amount</div>
+                <div class="fs-2 fw-bold">₹{{ "%.0f"|format(total_pending_amount) }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-trophy me-2 text-primary"></i>Registrations per Event</span>
+                <a href="{{ url_for('admin.events') }}" class="btn btn-outline-primary btn-sm">Manage Events</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Event</th>
+                            <th>Fee</th>
+                            <th>Participants</th>
+                            <th>Paid</th>
+                            <th>Pending</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in event_stats %}
+                        <tr>
+                            <td>
+                                <strong>{{ item.event.name }}</strong>
+                                <div class="small text-muted">{{ item.event.event_date.strftime('%d %b %Y') }}</div>
+                            </td>
+                            <td>{% if item.event.is_paid %}₹{{ "%.0f"|format(item.event.fee) }}{% else %}Free{% endif %}</td>
+                            <td>
+                                <span class="badge bg-primary rounded-pill">{{ item.count }}</span>
+                                {% if item.event.max_participants %}
+                                    <small class="text-muted">/ {{ item.event.max_participants }}</small>
+                                {% endif %}
+                            </td>
+                            <td class="text-success fw-semibold">₹{{ "%.0f"|format(item.paid_amount) }}</td>
+                            <td class="text-warning fw-semibold">₹{{ "%.0f"|format(item.pending_amount) }}</td>
+                            <td class="text-end">
+                                <a href="{{ url_for('admin.event_participants', event_id=item.event.id) }}" class="btn btn-outline-secondary btn-sm" title="Participants">
+                                    <i class="bi bi-people"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-clock-history me-2 text-primary"></i>Recent Registrations</span>
+                <a href="{{ url_for('admin.registrations') }}" class="btn btn-outline-primary btn-sm">View All</a>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for r in recent_regs %}
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <a href="{{ url_for('admin.student_detail', student_id=r.student.id) }}" class="fw-semibold text-decoration-none">
+                            {{ r.student.full_name }}
+                        </a>
+                        <div class="small text-muted">{{ r.event.name }} • {{ r.student.class_name }}</div>
+                    </div>
+                    <div class="text-end">
+                        {% if r.payment_status == 'PAID' %}
+                            <span class="badge bg-success">PAID</span>
+                        {% elif r.payment_status == 'NOT_REQUIRED' %}
+                            <span class="badge bg-info text-dark">FREE</span>
+                        {% elif r.payment_status == 'PENDING' %}
+                            <span class="badge bg-warning text-dark">PENDING</span>
+                        {% else %}
+                            <span class="badge bg-danger">REJECTED</span>
+                        {% endif %}
+                        <div class="small text-muted">{{ r.registration_code }}</div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="list-group-item text-muted text-center py-4">No registrations yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} | {{ college_short }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 fw-bold mb-0"><i class="bi bi-person-vcard text-primary me-2"></i>Student Profile</h2>
+    <a href="{{ url_for('admin.registrations') }}" class="btn btn-outline-secondary btn-sm">Back to Registrations</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">{{ student.full_name }}</h5>
+                <p class="mb-2"><strong>Class:</strong> {{ student.class_name }}</p>
+                <p class="mb-2"><strong>Roll No:</strong> {{ student.roll_no }}</p>
+                <p class="mb-2"><strong>Gender:</strong> {{ student.gender }}</p>
+                <p class="mb-2"><strong>Mobile:</strong> {{ student.mobile }}</p>
+                <p class="mb-2"><strong>Email:</strong> {{ student.email }}</p>
+                <hr>
+                <p class="mb-1 text-success fw-semibold">Total Paid: ₹{{ "%.0f"|format(total_paid) }}</p>
+                <p class="mb-0 text-warning fw-semibold">Total Pending: ₹{{ "%.0f"|format(total_pending) }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold">
+                Registered Events ({{ registrations|length }})
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Reg ID</th>
+                            <th>Event</th>
+                            <th>Fee</th>
+                            <th>Status</th>
+                            <th>Txn ID</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in registrations %}
+                        <tr>
+                            <td class="fw-bold small">{{ r.registration_code }}</td>
+                            <td>{{ r.event.name }}</td>
+                            <td>{% if r.amount_due > 0 %}₹{{ "%.0f"|format(r.amount_due) }}{% else %}Free{% endif %}</td>
+                            <td>
+                                {% if r.payment_status == 'PAID' %}
+                                    <span class="badge bg-success">PAID</span>
+                                {% elif r.payment_status == 'NOT_REQUIRED' %}
+                                    <span class="badge bg-info text-dark">FREE</span>
+                                {% elif r.payment_status == 'PENDING' %}
+                                    <span class="badge bg-warning text-dark">PENDING</span>
+                                {% else %}
+                                    <span class="badge bg-danger">REJECTED</span>
+                                {% endif %}
+                            </td>
+                            <td class="small">{{ r.transaction_id or '-' }}</td>
+                            <td class="text-end">
+                                {% if r.amount_due > 0 and r.payment_status != 'PAID' %}
+                                <form method="POST" action="{{ url_for('admin.verify_payment', reg_id=r.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="status" value="PAID">
+                                    <button type="submit" class="btn btn-success btn-sm">Mark Paid</button>
+                                </form>
+                                {% endif %}
+                                {% if r.amount_due > 0 and r.payment_status != 'REJECTED' %}
+                                <form method="POST" action="{{ url_for('admin.verify_payment', reg_id=r.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="status" value="REJECTED">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
