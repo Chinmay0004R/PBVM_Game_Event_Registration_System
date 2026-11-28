@@ -51,7 +51,7 @@ def ensure_default_upi_qr(app: Flask) -> None:
 def seed_initial_data(app: Flask) -> None:
     """Create default admin and sample events if the database is empty."""
     if not Admin.query.first():
-        admin = Admin(username=app.config["DEFAULT_ADMIN_USERNAME"])
+        admin = Admin(username=app.config["DEFAULT_ADMIN_USERNAME"], role="OWNER")
         admin.set_password(app.config["DEFAULT_ADMIN_PASSWORD"])
         db.session.add(admin)
 
@@ -186,6 +186,16 @@ def create_app() -> Flask:
                     text(f"ALTER TABLE registration ADD COLUMN {col_name} {col_type}")
                 )
         db.session.commit()
+        admin_cols = {c["name"] for c in inspector.get_columns("admin")}
+        if "role" not in admin_cols:
+            db.session.execute(
+                text("ALTER TABLE admin ADD COLUMN role VARCHAR(80) NOT NULL DEFAULT 'Coordinator'")
+            )
+            db.session.commit()
+        first_admin = Admin.query.order_by(Admin.id.asc()).first()
+        if first_admin and first_admin.role != "OWNER":
+            first_admin.role = "OWNER"
+            db.session.commit()
         seed_initial_data(app)
         ensure_default_upi_qr(app)
 

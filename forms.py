@@ -154,6 +154,10 @@ class AdminCreateForm(FlaskForm):
         "New Admin Username",
         validators=[DataRequired(), Length(min=3, max=80)],
     )
+    role = StringField(
+        "Role",
+        validators=[DataRequired(message="Role is required."), Length(min=2, max=80)],
+    )
     password = PasswordField(
         "Password",
         validators=[DataRequired(), Length(min=6, message="Password must be at least 6 characters.")],

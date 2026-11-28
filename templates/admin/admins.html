@@ -3,11 +3,11 @@
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-12 col-lg-9">
+    <div class="col-12 col-lg-10">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
                 <h2 class="h4 fw-bold mb-0"><i class="bi bi-shield-lock text-primary me-2"></i>Manage Admin Accounts</h2>
-                <small class="text-muted">Create new staff/coordinator admin logins or remove existing ones.</small>
+                <small class="text-muted">Create new staff/coordinator admin logins. #1 (OWNER) is protected and can manage other roles.</small>
             </div>
             <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
         </div>
@@ -19,12 +19,17 @@
                         <i class="bi bi-person-plus me-1 text-primary"></i>Create New Admin
                     </div>
                     <div class="card-body">
-                        <form method="POST" action="{{ url_for('admin.manage_admins') }}">
+                        <form method="POST" action="{{ url_for('admin.manage_admins') }}" onsubmit="return confirmCreateAdmin(this);">
                             {{ form.hidden_tag() }}
                             <div class="mb-3">
                                 {{ form.username.label(class="form-label fw-semibold") }}
                                 {{ form.username(class="form-control", placeholder="e.g. coordinator_it") }}
                                 {% for err in form.username.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                            </div>
+                            <div class="mb-3">
+                                {{ form.role.label(class="form-label fw-semibold") }}
+                                {{ form.role(class="form-control", placeholder="e.g. Event Coordinator, Treasurer") }}
+                                {% for err in form.role.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
                             </div>
                             <div class="mb-3">
                                 {{ form.password.label(class="form-label fw-semibold") }}
@@ -55,6 +60,7 @@
                                 <tr>
                                     <th>ID</th>
                                     <th>Username</th>
+                                    <th>Role</th>
                                     <th class="text-end">Action</th>
                                 </tr>
                             </thead>
@@ -68,16 +74,35 @@
                                             <span class="badge bg-success ms-1">You</span>
                                         {% endif %}
                                     </td>
-                                    <td class="text-end">
-                                        {% if a.id != current_user.id %}
-                                        <form method="POST" action="{{ url_for('admin.delete_admin', admin_id=a.id) }}" class="d-inline" onsubmit="return confirm('Delete admin {{ a.username }}?');">
-                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                            <button type="submit" class="btn btn-outline-danger btn-sm">
-                                                <i class="bi bi-trash"></i> Remove
-                                            </button>
-                                        </form>
+                                    <td>
+                                        {% if a.id == 1 %}
+                                            <span class="badge bg-warning text-dark fw-bold">
+                                                <i class="bi bi-star-fill me-1"></i>OWNER
+                                            </span>
+                                        {% elif current_user.is_owner %}
+                                            <form method="POST" action="{{ url_for('admin.update_admin_role', admin_id=a.id) }}" class="d-flex gap-1 align-items-center">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <input type="text" name="role" value="{{ a.role }}" class="form-control form-control-sm" style="min-width: 120px;" required>
+                                                <button type="submit" class="btn btn-outline-primary btn-sm" title="Save Role">
+                                                    <i class="bi bi-check2"></i>
+                                                </button>
+                                            </form>
                                         {% else %}
-                                        <span class="text-muted small">Active Session</span>
+                                            <span class="badge bg-secondary">{{ a.role }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        {% if a.id == 1 %}
+                                            <span class="text-muted small"><i class="bi bi-lock-fill me-1"></i>Protected</span>
+                                        {% elif current_user.is_owner %}
+                                            <form method="POST" action="{{ url_for('admin.delete_admin', admin_id=a.id) }}" class="d-inline" onsubmit="return confirm('Delete admin {{ a.username }} ({{ a.role }})?');">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                    <i class="bi bi-trash"></i> Remove
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <span class="text-muted small">Owner Only</span>
                                         {% endif %}
                                     </td>
                                 </tr>
@@ -90,4 +115,14 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function confirmCreateAdmin(form) {
+    const uname = (form.username.value || "").trim();
+    const role = (form.role.value || "").trim();
+    return confirm("Are you sure you want to create admin '" + uname + "' with role '" + role + "'?");
+}
+</script>
 {% endblock %}

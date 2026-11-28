@@ -489,23 +489,63 @@ def manage_admins():
     form = AdminCreateForm()
     if form.validate_on_submit():
         username = form.username.data.strip()
-        if Admin.query.filter_by(username=username).first():
+        role = form.role.data.strip()
+        if role.upper() == "OWNER":
+            form.role.errors.append("Only #1 is OWNER. Please choose another role name.")
+        elif Admin.query.filter_by(username=username).first():
             form.username.errors.append("This admin username already exists.")
         else:
-            new_admin = Admin(username=username)
+            new_admin = Admin(username=username, role=role)
             new_admin.set_password(form.password.data)
             db.session.add(new_admin)
             db.session.commit()
-            flash(f"Admin account '{username}' created successfully.", "success")
+            flash(
+                f"Admin '{username}' ({role}) created successfully.",
+                "success",
+            )
             return redirect(url_for("admin.manage_admins"))
 
     admins = Admin.query.order_by(Admin.id.asc()).all()
     return render_template("admin/admins.html", form=form, admins=admins)
 
 
+@admin_bp.route("/admins/<int:admin_id>/role", methods=["POST"])
+@login_required
+def update_admin_role(admin_id):
+    if not current_user.is_owner:
+        flash("Only the OWNER (#1) can change admin roles.", "danger")
+        return redirect(url_for("admin.manage_admins"))
+
+    target = db.get_or_404(Admin, admin_id)
+    if target.id == 1:
+        flash("Admin #1 (OWNER) role cannot be changed.", "danger")
+        return redirect(url_for("admin.manage_admins"))
+
+    new_role = (request.form.get("role") or "").strip()
+    if len(new_role) < 2 or len(new_role) > 80:
+        flash("Role must be between 2 and 80 characters.", "danger")
+        return redirect(url_for("admin.manage_admins"))
+    if new_role.upper() == "OWNER":
+        flash("Only #1 can have the OWNER role.", "danger")
+        return redirect(url_for("admin.manage_admins"))
+
+    target.role = new_role
+    db.session.commit()
+    flash(f"Updated role for '{target.username}' to '{new_role}'.", "success")
+    return redirect(url_for("admin.manage_admins"))
+
+
 @admin_bp.route("/admins/<int:admin_id>/delete", methods=["POST"])
 @login_required
 def delete_admin(admin_id):
+    if not current_user.is_owner:
+        flash("Only the OWNER (#1) can remove admin accounts.", "danger")
+        return redirect(url_for("admin.manage_admins"))
+
+    if admin_id == 1:
+        flash("Admin #1 (OWNER) cannot be deleted.", "danger")
+        return redirect(url_for("admin.manage_admins"))
+
     if admin_id == current_user.id:
         flash("You cannot delete your own currently logged-in admin account.", "danger")
         return redirect(url_for("admin.manage_admins"))

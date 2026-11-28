@@ -12,12 +12,17 @@ class Admin(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
+    role = db.Column(db.String(80), nullable=False, default="Coordinator")
 
     verified_registrations = db.relationship(
         "Registration",
         back_populates="verifier",
         foreign_keys="Registration.verified_by",
     )
+
+    @property
+    def is_owner(self) -> bool:
+        return self.id == 1 or (self.role or "").strip().upper() == "OWNER"
 
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password)
