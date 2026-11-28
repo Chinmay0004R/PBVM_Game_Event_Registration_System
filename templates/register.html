@@ -14,7 +14,7 @@
             </a>
         </div>
 
-        <form method="POST" action="{{ url_for('public.register') }}">
+        <form method="POST" action="{{ url_for('public.register') }}" id="registrationForm" novalidate>
             {{ form.hidden_tag() }}
 
             <div class="card shadow-sm mb-4">
@@ -25,7 +25,7 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             {{ form.full_name.label(class="form-label fw-semibold") }}
-                            {{ form.full_name(class="form-control", placeholder="Enter your full name") }}
+                            {{ form.full_name(class="form-control", placeholder="Enter your full name", required=true) }}
                             {% for err in form.full_name.errors %}
                                 <div class="text-danger small mt-1">{{ err }}</div>
                             {% endfor %}
@@ -33,31 +33,23 @@
 
                         <div class="col-md-6">
                             {{ form.college_name.label(class="form-label fw-semibold") }}
-                            {{ form.college_name(class="form-control", placeholder="Enter your college / school name") }}
+                            {{ form.college_name(class="form-control", placeholder="Enter your college / school name", required=true, minlength="3") }}
                             {% for err in form.college_name.errors %}
                                 <div class="text-danger small mt-1">{{ err }}</div>
                             {% endfor %}
                         </div>
 
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             {{ form.class_name.label(class="form-label fw-semibold") }}
-                            {{ form.class_name(class="form-control", placeholder="e.g. 11th, FYBSc, TYBCA") }}
+                            {{ form.class_name(class="form-control", placeholder="e.g. 11th, FYBSc, TYBCA", required=true) }}
                             {% for err in form.class_name.errors %}
                                 <div class="text-danger small mt-1">{{ err }}</div>
                             {% endfor %}
                         </div>
 
-                        <div class="col-md-4">
-                            {{ form.roll_no.label(class="form-label fw-semibold") }}
-                            {{ form.roll_no(class="form-control", placeholder="e.g. 24") }}
-                            {% for err in form.roll_no.errors %}
-                                <div class="text-danger small mt-1">{{ err }}</div>
-                            {% endfor %}
-                        </div>
-
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             {{ form.gender.label(class="form-label fw-semibold") }}
-                            {{ form.gender(class="form-select") }}
+                            {{ form.gender(class="form-select", required=true) }}
                             {% for err in form.gender.errors %}
                                 <div class="text-danger small mt-1">{{ err }}</div>
                             {% endfor %}
@@ -65,7 +57,8 @@
 
                         <div class="col-md-6">
                             {{ form.mobile.label(class="form-label fw-semibold") }}
-                            {{ form.mobile(class="form-control", placeholder="10-digit mobile number", maxlength="10") }}
+                            {{ form.mobile(class="form-control numeric-only", type="tel", inputmode="numeric", placeholder="10-digit mobile number", maxlength="10", pattern="[6-9][0-9]{9}", required=true, title="10-digit Indian mobile number starting with 6-9") }}
+                            <div class="invalid-feedback">Enter a valid 10-digit Indian mobile number (starting with 6–9).</div>
                             {% for err in form.mobile.errors %}
                                 <div class="text-danger small mt-1">{{ err }}</div>
                             {% endfor %}
@@ -73,7 +66,8 @@
 
                         <div class="col-md-6">
                             {{ form.email.label(class="form-label fw-semibold") }}
-                            {{ form.email(class="form-control", placeholder="student@example.com") }}
+                            {{ form.email(class="form-control", type="email", placeholder="student@example.com", required=true) }}
+                            <div class="invalid-feedback">Enter a valid email address.</div>
                             {% for err in form.email.errors %}
                                 <div class="text-danger small mt-1">{{ err }}</div>
                             {% endfor %}

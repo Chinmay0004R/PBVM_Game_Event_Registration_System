@@ -49,6 +49,32 @@ document.addEventListener("DOMContentLoaded", function () {
         isPaidCheckbox.addEventListener("change", toggleFeeField);
         toggleFeeField();
     }
+
+    // Restrict numeric-only inputs (mobile, GPay, coordinator phone) to digits 0-9
+    document.querySelectorAll(".numeric-only").forEach((el) => {
+        el.addEventListener("input", function () {
+            this.value = this.value.replace(/\D/g, "").slice(0, 10);
+        });
+    });
+
+    // Client-side validation for registration form
+    const regForm = document.getElementById("registrationForm");
+    if (regForm) {
+        regForm.addEventListener("submit", function (e) {
+            let valid = regForm.checkValidity();
+            regForm.classList.add("was-validated");
+
+            const anyChecked = Array.from(checkboxes).some((cb) => cb.checked);
+            if (!anyChecked) {
+                valid = false;
+                alert("Please select at least one event to register.");
+            }
+            if (!valid) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        });
+    }
 });
 
 function copyText(value, btnId) {

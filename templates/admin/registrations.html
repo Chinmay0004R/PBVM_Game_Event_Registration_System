@@ -82,7 +82,7 @@
                 <tr>
                     <th>Reg ID</th>
                     <th>Student</th>
-                    <th>Class / Roll</th>
+                    <th>Class</th>
                     <th>Event</th>
                     <th>Fee</th>
                     <th>Status</th>
@@ -106,7 +106,7 @@
                         <div class="small text-muted">{{ r.student.mobile }}</div>
                         {% if r.student.college_name %}<div class="small text-muted">{{ r.student.college_name }}</div>{% endif %}
                     </td>
-                    <td class="small">{{ r.student.class_name }}<br>Roll: {{ r.student.roll_no }}</td>
+                    <td class="small">{{ r.student.class_name }}</td>
                     <td>{{ r.event.name }}</td>
                     <td>{% if r.amount_due > 0 %}₹{{ "%.0f"|format(r.amount_due) }}{% else %}Free{% endif %}</td>
                     <td>

@@ -58,7 +58,7 @@ def register():
                 student.full_name = form.full_name.data.strip()
                 student.college_name = form.college_name.data.strip()
                 student.class_name = form.class_name.data.strip()
-                student.roll_no = form.roll_no.data.strip()
+                student.roll_no = ""
                 student.email = form.email.data.strip().lower()
                 student.gender = form.gender.data
             else:
@@ -66,7 +66,7 @@ def register():
                     full_name=form.full_name.data.strip(),
                     college_name=form.college_name.data.strip(),
                     class_name=form.class_name.data.strip(),
-                    roll_no=form.roll_no.data.strip(),
+                    roll_no="",
                     mobile=mobile,
                     email=form.email.data.strip().lower(),
                     gender=form.gender.data,
@@ -272,7 +272,7 @@ def payment(student_id):
             upi_id=grp["upi_id"],
             payee_name=grp["upi_payee"],
             amount=grp["subtotal"],
-            note=f"TECHREX-{student.roll_no}",
+            note=f"TECHREX-{student.id}",
         )
         payment_groups.append(grp)
 

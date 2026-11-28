@@ -18,19 +18,29 @@ from wtforms.validators import DataRequired, Email, EqualTo, Length, NumberRange
 class StudentRegistrationForm(FlaskForm):
     full_name = StringField(
         "Full Name",
-        validators=[DataRequired(message="Full name is required."), Length(min=2, max=120)],
+        validators=[DataRequired(message="Full name is required."), Length(min=1, max=120)],
     )
     college_name = StringField(
         "College / School Name",
-        validators=[DataRequired(message="College / School name is required."), Length(min=2, max=150)],
+        validators=[
+            DataRequired(message="College / School name is required."),
+            Length(min=3, max=150, message="Enter full college / school name (min 3 characters)."),
+            Regexp(
+                r"^(?=.*[A-Za-z])[A-Za-z0-9 .,&'()-]{3,150}$",
+                message="Enter a valid college / school name.",
+            ),
+        ],
     )
     class_name = StringField(
         "Class",
-        validators=[DataRequired(message="Class is required."), Length(min=1, max=50)],
-    )
-    roll_no = StringField(
-        "Roll Number",
-        validators=[DataRequired(message="Roll number is required."), Length(min=1, max=30)],
+        validators=[
+            DataRequired(message="Class is required."),
+            Length(min=1, max=50),
+            Regexp(
+                r"^[A-Za-z0-9 .-]{1,50}$",
+                message="Enter a valid class (e.g. 11th, FYBSc, TYBCA).",
+            ),
+        ],
     )
     mobile = StringField(
         "Mobile Number",
