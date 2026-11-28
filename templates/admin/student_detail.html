@@ -44,9 +44,17 @@
                     </thead>
                     <tbody>
                         {% for r in registrations %}
-                        <tr>
-                            <td class="fw-bold small">{{ r.registration_code }}</td>
-                            <td>{{ r.event.name }}</td>
+                        <tr class="{% if r.is_deleted %}table-secondary{% endif %}">
+                            <td class="fw-bold small">
+                                {{ r.registration_code }}
+                                {% if r.is_deleted %}<span class="badge bg-dark d-block mt-1">DELETED</span>{% endif %}
+                            </td>
+                            <td>
+                                {{ r.event.name }}
+                                {% if r.is_deleted and r.refund_note %}
+                                    <div class="small text-danger">Refund: {{ r.refund_note }}</div>
+                                {% endif %}
+                            </td>
                             <td>{% if r.amount_due > 0 %}₹{{ "%.0f"|format(r.amount_due) }}{% else %}Free{% endif %}</td>
                             <td>
                                 {% if r.payment_status == 'PAID' %}

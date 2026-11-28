@@ -10,7 +10,7 @@
                 <a href="{{ url_for('admin.events') }}" class="btn btn-outline-secondary btn-sm">Back to Events</a>
             </div>
             <div class="card-body p-4">
-                <form method="POST">
+                <form method="POST" enctype="multipart/form-data">
                     {{ form.hidden_tag() }}
                     <div class="row g-3">
                         <div class="col-12">
@@ -78,6 +78,45 @@
                                 {{ form.registration_open(class="form-check-input") }}
                                 {{ form.registration_open.label(class="form-check-label fw-semibold") }}
                             </div>
+                        </div>
+
+                        <div class="col-12 mt-3">
+                            <hr>
+                            <h6 class="fw-bold text-primary mb-1"><i class="bi bi-qr-code me-1"></i>Separate Event Payment / UPI Settings (Optional)</h6>
+                            <small class="text-muted d-block mb-3">Leave blank to use the global default UPI ID from UPI / GPay Settings.</small>
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.upi_id.label(class="form-label fw-semibold") }}
+                            {{ form.upi_id(class="form-control", placeholder="e.g. coding.coord@okaxis") }}
+                            {% for err in form.upi_id.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.upi_payee_name.label(class="form-label fw-semibold") }}
+                            {{ form.upi_payee_name(class="form-control", placeholder="e.g. Coding Event Coordinator") }}
+                            {% for err in form.upi_payee_name.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.gpay_number.label(class="form-label fw-semibold") }}
+                            {{ form.gpay_number(class="form-control", placeholder="10-digit GPay / PhonePe number", maxlength="10") }}
+                            {% for err in form.gpay_number.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            {{ form.qr_image.label(class="form-label fw-semibold") }}
+                            {{ form.qr_image(class="form-control", accept="image/png,image/jpeg,image/webp") }}
+                            {% for err in form.qr_image.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                            {% if event is defined and event and event.qr_image_data %}
+                            <div class="mt-2 d-flex align-items-center gap-2">
+                                <img src="{{ event.qr_image_data }}" alt="Event QR" style="height: 48px;" class="border rounded">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="remove_qr" value="1" id="remove_qr">
+                                    <label class="form-check-label small text-danger" for="remove_qr">Remove custom QR</label>
+                                </div>
+                            </div>
+                            {% endif %}
                         </div>
                     </div>
 

@@ -12,7 +12,7 @@ from wtforms import (
     TextAreaField,
     TimeField,
 )
-from wtforms.validators import DataRequired, Email, Length, NumberRange, Optional, Regexp
+from wtforms.validators import DataRequired, Email, EqualTo, Length, NumberRange, Optional, Regexp
 
 
 class StudentRegistrationForm(FlaskForm):
@@ -125,6 +125,43 @@ class EventForm(FlaskForm):
         validators=[Optional(), NumberRange(min=1, message="Must be at least 1.")],
     )
     registration_open = BooleanField("Registration Open", default=True)
+    upi_id = StringField(
+        "Event UPI ID (Optional — leave blank to use default)",
+        validators=[Optional(), Length(max=120)],
+    )
+    upi_payee_name = StringField(
+        "Event Payee Name (Optional)",
+        validators=[Optional(), Length(max=120)],
+    )
+    gpay_number = StringField(
+        "Event GPay / PhonePe Number (Optional)",
+        validators=[
+            Optional(),
+            Regexp(r"^[6-9]\d{9}$", message="Enter a valid 10-digit mobile number."),
+        ],
+    )
+    qr_image = FileField(
+        "Event Custom QR Image (Optional)",
+        validators=[
+            Optional(),
+            FileAllowed(["png", "jpg", "jpeg", "webp"], "Only PNG, JPG, JPEG, or WEBP images are allowed."),
+        ],
+    )
+
+
+class AdminCreateForm(FlaskForm):
+    username = StringField(
+        "New Admin Username",
+        validators=[DataRequired(), Length(min=3, max=80)],
+    )
+    password = PasswordField(
+        "Password",
+        validators=[DataRequired(), Length(min=6, message="Password must be at least 6 characters.")],
+    )
+    confirm_password = PasswordField(
+        "Confirm Password",
+        validators=[DataRequired(), EqualTo("password", message="Passwords must match.")],
+    )
 
 
 class PaymentSettingsForm(FlaskForm):

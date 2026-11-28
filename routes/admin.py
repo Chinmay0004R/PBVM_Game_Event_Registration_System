@@ -17,10 +17,24 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from werkzeug.utils import secure_filename
 
-from forms import AdminLoginForm, EventForm, PaymentSettingsForm
+from forms import AdminCreateForm, AdminLoginForm, EventForm, PaymentSettingsForm
 from models import Admin, Event, PaymentSettings, Registration, Student, db
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+
+def _encode_qr_upload(uploaded) -> str | None:
+    """Convert an uploaded image FileStorage into a base64 data URI."""
+    if not uploaded or not getattr(uploaded, "filename", ""):
+        return None
+    safe_name = secure_filename(uploaded.filename)
+    ext = Path(safe_name).suffix.lower().lstrip(".") or "png"
+    mime_ext = "jpeg" if ext == "jpg" else ext
+    raw_bytes = uploaded.read()
+    if not raw_bytes:
+        return None
+    b64_data = base64.b64encode(raw_bytes).decode("ascii")
+    return f"data:image/{mime_ext};base64,{b64_data}"
 
 
 @admin_bp.route("/login", methods=["GET", "POST"])
@@ -54,7 +68,7 @@ def logout():
 def dashboard():
     total_students = Student.query.count()
     total_events = Event.query.count()
-    all_regs = Registration.query.all()
+    all_regs = Registration.query.filter_by(is_deleted=False).all()
     total_registrations = len(all_regs)
 
     total_paid_amount = sum(
@@ -70,7 +84,11 @@ def dashboard():
     events = Event.query.order_by(Event.event_date.asc()).all()
     event_stats = []
     for ev in events:
-        ev_regs = [r for r in ev.registrations if r.payment_status != "REJECTED"]
+        ev_regs = [
+            r
+            for r in ev.registrations
+            if not r.is_deleted and r.payment_status != "REJECTED"
+        ]
         paid_amt = sum(
             float(r.amount_due) for r in ev_regs if r.payment_status == "PAID"
         )
@@ -87,7 +105,10 @@ def dashboard():
         )
 
     recent_regs = (
-        Registration.query.order_by(Registration.registered_at.desc()).limit(8).all()
+        Registration.query.filter_by(is_deleted=False)
+        .order_by(Registration.registered_at.desc())
+        .limit(8)
+        .all()
     )
 
     return render_template(
@@ -133,6 +154,10 @@ def add_event():
             coordinator_phone=form.coordinator_phone.data.strip(),
             max_participants=form.max_participants.data,
             registration_open=bool(form.registration_open.data),
+            upi_id=(form.upi_id.data or "").strip() or None,
+            upi_payee_name=(form.upi_payee_name.data or "").strip() or None,
+            gpay_number=(form.gpay_number.data or "").strip() or None,
+            qr_image_data=_encode_qr_upload(form.qr_image.data),
         )
         db.session.add(event)
         db.session.commit()
@@ -168,6 +193,16 @@ def edit_event(event_id):
         event.coordinator_phone = form.coordinator_phone.data.strip()
         event.max_participants = form.max_participants.data
         event.registration_open = bool(form.registration_open.data)
+        event.upi_id = (form.upi_id.data or "").strip() or None
+        event.upi_payee_name = (form.upi_payee_name.data or "").strip() or None
+        event.gpay_number = (form.gpay_number.data or "").strip() or None
+
+        if request.form.get("remove_qr") == "1":
+            event.qr_image_data = None
+        else:
+            qr_data = _encode_qr_upload(form.qr_image.data)
+            if qr_data:
+                event.qr_image_data = qr_data
 
         db.session.commit()
         flash(f"Event '{event.name}' updated.", "success")
@@ -205,8 +240,11 @@ def registrations():
     class_name = request.args.get("class_name", "").strip()
     payment_status = request.args.get("payment_status", "").strip()
     search_q = request.args.get("q", "").strip()
+    show_deleted = request.args.get("show_deleted", "").strip() == "1"
 
-    query = Registration.query.join(Student).join(Event)
+    query = Registration.query.join(Student).join(Event).filter(
+        Registration.is_deleted == show_deleted
+    )
 
     if event_id:
         query = query.filter(Registration.event_id == event_id)
@@ -226,6 +264,7 @@ def registrations():
         )
 
     regs = query.order_by(Registration.registered_at.desc()).all()
+    deleted_count = Registration.query.filter_by(is_deleted=True).count()
     events_list = Event.query.order_by(Event.name.asc()).all()
     classes_list = [
         c[0]
@@ -241,6 +280,8 @@ def registrations():
         selected_class=class_name,
         selected_status=payment_status,
         search_q=search_q,
+        show_deleted=show_deleted,
+        deleted_count=deleted_count,
     )
 
 
@@ -249,7 +290,7 @@ def registrations():
 def event_participants(event_id):
     event = db.get_or_404(Event, event_id)
     regs = (
-        Registration.query.filter_by(event_id=event.id)
+        Registration.query.filter_by(event_id=event.id, is_deleted=False)
         .join(Student)
         .order_by(Student.class_name.asc(), Student.roll_no.asc())
         .all()
@@ -266,9 +307,15 @@ def student_detail(student_id):
         .order_by(Registration.registered_at.desc())
         .all()
     )
-    total_paid = sum(float(r.amount_due) for r in regs if r.payment_status == "PAID")
+    total_paid = sum(
+        float(r.amount_due)
+        for r in regs
+        if not r.is_deleted and r.payment_status == "PAID"
+    )
     total_pending = sum(
-        float(r.amount_due) for r in regs if r.payment_status == "PENDING"
+        float(r.amount_due)
+        for r in regs
+        if not r.is_deleted and r.payment_status == "PENDING"
     )
     return render_template(
         "admin/student_detail.html",
@@ -308,7 +355,8 @@ def export_excel(event_id):
     if event_id == 0:
         event_name = "All_Events"
         regs = (
-            Registration.query.join(Student)
+            Registration.query.filter_by(is_deleted=False)
+            .join(Student)
             .join(Event)
             .order_by(Event.name.asc(), Student.class_name.asc(), Student.roll_no.asc())
             .all()
@@ -317,7 +365,7 @@ def export_excel(event_id):
         event = db.get_or_404(Event, event_id)
         event_name = event.name.replace(" ", "_")
         regs = (
-            Registration.query.filter_by(event_id=event.id)
+            Registration.query.filter_by(event_id=event.id, is_deleted=False)
             .join(Student)
             .order_by(Student.class_name.asc(), Student.roll_no.asc())
             .all()
@@ -423,14 +471,9 @@ def payment_settings():
         settings.upi_payee_name = form.upi_payee_name.data.strip()
         settings.gpay_number = (form.gpay_number.data or "").strip() or None
 
-        uploaded = form.qr_image.data
-        if uploaded and getattr(uploaded, "filename", ""):
-            safe_name = secure_filename(uploaded.filename)
-            ext = Path(safe_name).suffix.lower().lstrip(".") or "png"
-            mime_ext = "jpeg" if ext == "jpg" else ext
-            raw_bytes = uploaded.read()
-            b64_data = base64.b64encode(raw_bytes).decode("ascii")
-            settings.qr_image_data = f"data:image/{mime_ext};base64,{b64_data}"
+        qr_data = _encode_qr_upload(form.qr_image.data)
+        if qr_data:
+            settings.qr_image_data = qr_data
             settings.qr_image_filename = None
 
         db.session.commit()
@@ -438,3 +481,97 @@ def payment_settings():
         return redirect(url_for("admin.payment_settings"))
 
     return render_template("admin/payment_settings.html", form=form, settings=settings)
+
+
+@admin_bp.route("/admins", methods=["GET", "POST"])
+@login_required
+def manage_admins():
+    form = AdminCreateForm()
+    if form.validate_on_submit():
+        username = form.username.data.strip()
+        if Admin.query.filter_by(username=username).first():
+            form.username.errors.append("This admin username already exists.")
+        else:
+            new_admin = Admin(username=username)
+            new_admin.set_password(form.password.data)
+            db.session.add(new_admin)
+            db.session.commit()
+            flash(f"Admin account '{username}' created successfully.", "success")
+            return redirect(url_for("admin.manage_admins"))
+
+    admins = Admin.query.order_by(Admin.id.asc()).all()
+    return render_template("admin/admins.html", form=form, admins=admins)
+
+
+@admin_bp.route("/admins/<int:admin_id>/delete", methods=["POST"])
+@login_required
+def delete_admin(admin_id):
+    if admin_id == current_user.id:
+        flash("You cannot delete your own currently logged-in admin account.", "danger")
+        return redirect(url_for("admin.manage_admins"))
+
+    target = db.get_or_404(Admin, admin_id)
+    if Admin.query.count() <= 1:
+        flash("Cannot delete the last remaining admin account.", "danger")
+        return redirect(url_for("admin.manage_admins"))
+
+    username = target.username
+    db.session.delete(target)
+    db.session.commit()
+    flash(f"Admin '{username}' removed.", "info")
+    return redirect(url_for("admin.manage_admins"))
+
+
+@admin_bp.route("/registrations/<int:reg_id>/soft-delete", methods=["POST"])
+@login_required
+def soft_delete_registration(reg_id):
+    reg = db.get_or_404(Registration, reg_id)
+    if reg.is_deleted:
+        flash(f"Registration {reg.registration_code} is already deleted.", "info")
+        return redirect(request.referrer or url_for("admin.registrations"))
+
+    is_paid = reg.payment_status == "PAID" and float(reg.amount_due or 0) > 0
+    if is_paid and request.form.get("confirm_refund") != "yes":
+        flash(
+            f"Payment is already completed for {reg.registration_code} (₹{float(reg.amount_due):.0f}). Please confirm refund before deleting.",
+            "danger",
+        )
+        return redirect(request.referrer or url_for("admin.registrations"))
+
+    default_reason = (
+        "Cancelled after payment (refund confirmed)"
+        if is_paid
+        else "Cancelled (payment not done)"
+    )
+    reason = (request.form.get("delete_reason") or "").strip() or default_reason
+    refund_note = (request.form.get("refund_note") or "").strip()
+    if is_paid and not refund_note:
+        refund_note = f"Refund confirmed by {current_user.username} for ₹{float(reg.amount_due):.0f}"
+
+    reg.is_deleted = True
+    reg.deleted_at = datetime.utcnow()
+    reg.deleted_by = current_user.id
+    reg.delete_reason = reason
+    reg.refund_note = refund_note or None
+    db.session.commit()
+
+    flash(
+        f"Registration {reg.registration_code} ({reg.student.full_name} - {reg.event.name}) moved to Deleted/Cancelled.",
+        "warning",
+    )
+    return redirect(request.referrer or url_for("admin.registrations"))
+
+
+@admin_bp.route("/registrations/<int:reg_id>/restore", methods=["POST"])
+@login_required
+def restore_registration(reg_id):
+    reg = db.get_or_404(Registration, reg_id)
+    reg.is_deleted = False
+    reg.deleted_at = None
+    reg.deleted_by = None
+    db.session.commit()
+    flash(
+        f"Registration {reg.registration_code} ({reg.student.full_name}) restored.",
+        "success",
+    )
+    return redirect(request.referrer or url_for("admin.registrations"))

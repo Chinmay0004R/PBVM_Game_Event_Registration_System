@@ -4,12 +4,32 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
-        <h2 class="h4 fw-bold mb-0"><i class="bi bi-list-check text-primary me-2"></i>All Registrations</h2>
-        <small class="text-muted">Filter by event, class, payment status, or verify UPI transactions.</small>
+        <h2 class="h4 fw-bold mb-0">
+            <i class="bi bi-list-check text-primary me-2"></i>
+            {% if show_deleted %}Deleted / Cancelled Registrations{% else %}All Registrations{% endif %}
+        </h2>
+        <small class="text-muted">
+            {% if show_deleted %}
+                Soft-deleted registrations kept in database for audit &amp; refund reference.
+            {% else %}
+                Filter by event, class, payment status, or verify UPI transactions.
+            {% endif %}
+        </small>
     </div>
-    <a href="{{ url_for('admin.export_excel', event_id=selected_event_id or 0) }}" class="btn btn-success btn-sm">
-        <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
-    </a>
+    <div class="d-flex gap-2">
+        {% if show_deleted %}
+        <a href="{{ url_for('admin.registrations') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Back to Active
+        </a>
+        {% else %}
+        <a href="{{ url_for('admin.registrations', show_deleted=1) }}" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-trash me-1"></i>Deleted / Cancelled ({{ deleted_count }})
+        </a>
+        {% endif %}
+        <a href="{{ url_for('admin.export_excel', event_id=selected_event_id or 0) }}" class="btn btn-success btn-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+        </a>
+    </div>
 </div>
 
 <div class="card shadow-sm mb-4">
@@ -67,12 +87,17 @@
                     <th>Fee</th>
                     <th>Status</th>
                     <th>Mode / Txn ID</th>
-                    <th class="text-end">Verify Action</th>
+                    {% if show_deleted %}
+                    <th>Delete / Refund Note</th>
+                    <th class="text-end">Restore</th>
+                    {% else %}
+                    <th class="text-end">Actions</th>
+                    {% endif %}
                 </tr>
             </thead>
             <tbody>
                 {% for r in registrations %}
-                <tr>
+                <tr class="{% if r.is_deleted %}table-secondary{% endif %}">
                     <td class="fw-bold small">{{ r.registration_code }}</td>
                     <td>
                         <a href="{{ url_for('admin.student_detail', student_id=r.student.id) }}" class="fw-semibold text-decoration-none">
@@ -99,6 +124,25 @@
                         {{ r.payment_mode or '-' }}<br>
                         <span class="text-muted">{{ r.transaction_id or '-' }}</span>
                     </td>
+                    {% if show_deleted %}
+                    <td class="small">
+                        <div><strong>{{ r.delete_reason or 'Deleted' }}</strong></div>
+                        {% if r.refund_note %}
+                            <div class="text-danger">Refund: {{ r.refund_note }}</div>
+                        {% endif %}
+                        {% if r.deleted_at %}
+                            <div class="text-muted">{{ r.deleted_at.strftime('%d %b %Y %H:%M') }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <form method="POST" action="{{ url_for('admin.restore_registration', reg_id=r.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-success btn-sm" title="Restore Registration">
+                                <i class="bi bi-arrow-counterclockwise"></i> Restore
+                            </button>
+                        </form>
+                    </td>
+                    {% else %}
                     <td class="text-end text-nowrap">
                         {% if r.amount_due > 0 %}
                             {% if r.payment_status != 'PAID' %}
@@ -119,18 +163,103 @@
                                 </button>
                             </form>
                             {% endif %}
+                        {% endif %}
+
+                        {% if r.payment_status == 'PAID' and r.amount_due > 0 %}
+                        <button
+                            type="button"
+                            class="btn btn-outline-danger btn-sm"
+                            title="Soft Delete (Paid)"
+                            data-bs-toggle="modal"
+                            data-bs-target="#refundDeleteModal"
+                            data-action="{{ url_for('admin.soft_delete_registration', reg_id=r.id) }}"
+                            data-reg-code="{{ r.registration_code }}"
+                            data-student-name="{{ r.student.full_name }}"
+                            data-event-name="{{ r.event.name }}"
+                            data-amount="₹{{ '%.0f'|format(r.amount_due) }}"
+                            data-txn="{{ r.transaction_id or '-' }}"
+                        >
+                            <i class="bi bi-trash"></i>
+                        </button>
                         {% else %}
-                            <span class="text-muted small">—</span>
+                        <form method="POST" action="{{ url_for('admin.soft_delete_registration', reg_id=r.id) }}" class="d-inline" onsubmit="return confirm('Soft delete {{ r.registration_code }} ({{ r.student.full_name }})? Payment is not done.');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Soft Delete">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
                         {% endif %}
                     </td>
+                    {% endif %}
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="8" class="text-center py-4 text-muted">No registrations match your filters.</td>
+                    <td colspan="{% if show_deleted %}9{% else %}8{% endif %}" class="text-center py-4 text-muted">
+                        {% if show_deleted %}No deleted registrations found.{% else %}No registrations match your filters.{% endif %}
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </div>
+
+<!-- Refund Confirmation Modal for PAID Registrations -->
+<div class="modal fade" id="refundDeleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-danger">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>Payment Already Done!</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="refundDeleteForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <div class="alert alert-warning mb-3">
+                        <strong>Are you sure?</strong> This student has already paid <strong id="modalAmount"></strong>
+                        (Txn ID: <strong id="modalTxn"></strong>) for <strong id="modalEvent"></strong>.
+                    </div>
+                    <p class="mb-3 small">
+                        Registration: <strong id="modalRegCode"></strong> — <strong id="modalStudent"></strong>
+                    </p>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="confirm_refund" value="yes" id="confirmRefundCheck" required>
+                        <label class="form-check-label fw-semibold text-danger" for="confirmRefundCheck">
+                            Yes, I confirm I have given their money back / arranged the refund.
+                        </label>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Refund / Cancellation Reference Note (stored in DB)</label>
+                        <input type="text" name="refund_note" class="form-control form-control-sm" placeholder="e.g. Refunded ₹100 via UPI on 28 Nov">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger btn-sm fw-bold">
+                        <i class="bi bi-trash me-1"></i>Confirm Refund &amp; Soft Delete
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const modal = document.getElementById("refundDeleteModal");
+    if (!modal) return;
+    modal.addEventListener("show.bs.modal", function (event) {
+        const btn = event.relatedTarget;
+        document.getElementById("refundDeleteForm").action = btn.dataset.action;
+        document.getElementById("modalRegCode").textContent = btn.dataset.regCode;
+        document.getElementById("modalStudent").textContent = btn.dataset.studentName;
+        document.getElementById("modalEvent").textContent = btn.dataset.eventName;
+        document.getElementById("modalAmount").textContent = btn.dataset.amount;
+        document.getElementById("modalTxn").textContent = btn.dataset.txn;
+        document.getElementById("confirmRefundCheck").checked = false;
+    });
+});
+</script>
 {% endblock %}

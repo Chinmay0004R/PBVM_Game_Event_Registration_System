@@ -44,6 +44,10 @@ class Event(db.Model):
     coordinator_phone = db.Column(db.String(20), nullable=False)
     max_participants = db.Column(db.Integer, nullable=True)
     registration_open = db.Column(db.Boolean, default=True, nullable=False)
+    upi_id = db.Column(db.String(120), nullable=True)
+    upi_payee_name = db.Column(db.String(120), nullable=True)
+    gpay_number = db.Column(db.String(20), nullable=True)
+    qr_image_data = db.Column(db.Text, nullable=True)
 
     registrations = db.relationship(
         "Registration",
@@ -53,7 +57,11 @@ class Event(db.Model):
 
     @property
     def active_registrations_count(self) -> int:
-        return sum(1 for r in self.registrations if r.payment_status != "REJECTED")
+        return sum(
+            1
+            for r in self.registrations
+            if not r.is_deleted and r.payment_status != "REJECTED"
+        )
 
     @property
     def is_full(self) -> bool:
@@ -114,6 +122,11 @@ class Registration(db.Model):
     paid_on = db.Column(db.DateTime, nullable=True)
     verified_by = db.Column(db.Integer, db.ForeignKey("admin.id"), nullable=True)
     registered_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    is_deleted = db.Column(db.Boolean, default=False, nullable=False)
+    deleted_at = db.Column(db.DateTime, nullable=True)
+    deleted_by = db.Column(db.Integer, db.ForeignKey("admin.id"), nullable=True)
+    delete_reason = db.Column(db.String(255), nullable=True)
+    refund_note = db.Column(db.String(255), nullable=True)
 
     student = db.relationship("Student", back_populates="registrations")
     event = db.relationship("Event", back_populates="registrations")
@@ -121,6 +134,10 @@ class Registration(db.Model):
         "Admin",
         back_populates="verified_registrations",
         foreign_keys=[verified_by],
+    )
+    deleter = db.relationship(
+        "Admin",
+        foreign_keys=[deleted_by],
     )
 
     @property

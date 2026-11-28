@@ -160,6 +160,32 @@ def create_app() -> Flask:
                 text("ALTER TABLE payment_settings ADD COLUMN qr_image_data TEXT")
             )
             db.session.commit()
+        ev_cols = {c["name"] for c in inspector.get_columns("event")}
+        ev_migrations = {
+            "upi_id": "VARCHAR(120)",
+            "upi_payee_name": "VARCHAR(120)",
+            "gpay_number": "VARCHAR(20)",
+            "qr_image_data": "TEXT",
+        }
+        for col_name, col_type in ev_migrations.items():
+            if col_name not in ev_cols:
+                db.session.execute(
+                    text(f"ALTER TABLE event ADD COLUMN {col_name} {col_type}")
+                )
+        reg_cols = {c["name"] for c in inspector.get_columns("registration")}
+        reg_migrations = {
+            "is_deleted": "BOOLEAN NOT NULL DEFAULT FALSE",
+            "deleted_at": "TIMESTAMP",
+            "deleted_by": "INTEGER",
+            "delete_reason": "VARCHAR(255)",
+            "refund_note": "VARCHAR(255)",
+        }
+        for col_name, col_type in reg_migrations.items():
+            if col_name not in reg_cols:
+                db.session.execute(
+                    text(f"ALTER TABLE registration ADD COLUMN {col_name} {col_type}")
+                )
+        db.session.commit()
         seed_initial_data(app)
         ensure_default_upi_qr(app)
 
